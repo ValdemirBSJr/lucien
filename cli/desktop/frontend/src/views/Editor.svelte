@@ -326,8 +326,8 @@
   }
 
   // Espelha a exigencia do Hub em backend/app/domain/publication.py: pelo
-  // menos um "### Passo N: Acao" seguido de bloco bash, ou documentando uma
-  // acao visual com imagem.
+  // menos um "### Passo N: Acao" com bloco de codigo ou imagem antes do
+  // proximo passo, em qualquer ordem.
   //
   // Existe pelo mesmo motivo de invalidAssetsMessage: gastar uma ida ao Hub
   // para descobrir isso e caro, e neste caso era pior -- o scanner de segredos
@@ -356,12 +356,10 @@
         continue;
       }
       if (!STEP_HEADING.test(lines[i])) continue;
-      if (lines[i + 1] === '```bash') {
-        operational = true;
-        continue;
-      }
+      // Bloco de código (bash ou outro) ou imagem em qualquer ponto entre
+      // este passo e o próximo "### ", na ordem que for -- a mesma regra do Hub.
       for (let j = i + 1; j < lines.length && !lines[j].startsWith('### '); j += 1) {
-        if (lines[j].includes('![')) {
+        if (lines[j].startsWith('```') || lines[j].includes('![')) {
           operational = true;
           break;
         }

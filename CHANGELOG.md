@@ -7,6 +7,19 @@ release público.
 
 ## [Unreleased]
 
+### Security
+
+- um ` ```bash ` depois da imagem de um passo visual deixa de ser publicado
+  sem classificação de risco: todo ` ```bash ` do passo entra na classificação,
+  em qualquer posição.
+
+### Changed
+
+- um passo vale se, entre o seu cabeçalho e o próximo `###`, houver uma ou mais
+  imagens, blocos ` ```bash ` ou blocos de código de outra linguagem, em
+  qualquer ordem. Cai a exigência do ` ```bash ` logo abaixo do cabeçalho;
+- Lucien Desktop 0.5.1: a checagem do editor segue a nova regra.
+
 ## [1.1.9] - 2026-08-31
 
 ### Security

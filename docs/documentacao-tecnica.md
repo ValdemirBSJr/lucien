@@ -120,10 +120,10 @@ listagem do portal. A nota de revisão obrigatória vem logo abaixo, que é onde
 operador escreve o objetivo em si.
 
 Por isso a gramática aceita um `###` que não seja cabeçalho de passo. A garantia
-que importa continua intacta: um bloco ```bash só é aceito imediatamente após um
-`### Passo N: Ação` bem-formado e sequencial. Um `###` livre seguido de bloco de
-comando é recusado, então nenhum comando entra no runbook sem passar pela
-numeração de passos.
+que importa continua intacta: um bloco ```bash só é aceito dentro do corpo de um
+`### Passo N: Ação` bem-formado e sequencial, que termina no próximo `###`. Um
+bloco de comando abaixo de um `###` livre é recusado, então nenhum comando entra
+no runbook sem passar pela numeração de passos.
 
 O artefato publicado usa `<nome_limpo>--<uuid_completo>.md`. O nome limpo remove
 somente o sufixo de sessão gerado pelo CLI; o UUID confiável continua no
@@ -387,8 +387,9 @@ Markdown nunca entram na trilha.
 
 ## Formato do runbook
 
-O Hub gera o YAML Frontmatter usando o `SecurityContext` autenticado. O corpo
-precisa manter cada comando imediatamente após seu cabeçalho:
+O Hub gera o YAML Frontmatter usando o `SecurityContext` autenticado. Cada
+passo precisa de pelo menos um bloco de código ou imagem antes do próximo `###`;
+o CLI gera o comando logo abaixo do cabeçalho:
 
 ````markdown
 ### Step 1: Check the service

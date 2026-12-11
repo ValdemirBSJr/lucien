@@ -6,26 +6,42 @@ Um procedimento deve explicar objetivo, pré-requisitos, impacto, comandos,
 validação e rollback. Comandos destrutivos precisam trazer uma confirmação
 explícita e um critério de interrupção.
 
-Cada passo deve seguir exatamente esta gramática, sem linha vazia entre o
-cabeçalho e o bloco:
+Cada passo começa por um cabeçalho `### Step X: Action` ou `### Passo X: Ação`
+e vai até o próximo `###` ou o fim do documento. Entre um passo e o seguinte
+deve haver pelo menos um bloco ` ```bash `, um bloco de código de outra
+linguagem ou uma imagem — um ou mais de cada, em qualquer ordem, com texto e
+linhas em branco entre eles:
 
 ````markdown
-### Step 1: List containers
+### Passo 1: Comutar o módulo 6
+
+Confira a placa ativa no painel antes de comutar.
+
+![Painel com a placa em standby](assets/<job_id>/painel.png)
+
 ```bash
-docker ps
+ha module 6 protect
 ```
-> Confirme que os contêineres esperados estão ativos.
+
+> Confirme no painel que a placa assumiu.
+
+![Status depois da comutação](assets/<job_id>/status.png)
 ````
 
 O CLI usa `### Step X: Action`; documentos anteriores com
 `### Passo X: Ação` continuam válidos. Passos devem começar em 1 e ser
-sequenciais. O Hub rejeita blocos `bash` soltos, passos sem comando e frontmatter
-enviado pelo cliente.
+sequenciais. Texto solto sem comando, código nem imagem não é passo. O Hub
+rejeita blocos `bash` fora de passo — antes do primeiro, ou abaixo de um `###`
+livre — e frontmatter enviado pelo cliente.
+
+Todo ` ```bash ` de um passo entra na classificação de risco, venha antes ou
+depois de texto e de imagens. Código inline (`` `comando` ``) não conta como
+bloco.
 
 Blocos de código genéricos — `yaml`, `json` ou exemplos aninhados em
-` ```` ` — são tratados como conteúdo literal: o que estiver dentro deles não
-participa da gramática dos passos. Todo fence aberto precisa ser fechado; um
-bloco sem fechamento é rejeitado.
+` ```` ` — são tratados como conteúdo literal: validam o passo, mas o que estiver
+dentro deles não é classificado nem participa da gramática dos passos. Todo
+fence aberto precisa ser fechado; um bloco sem fechamento é rejeitado.
 
 ## Sanitização
 

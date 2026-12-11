@@ -6,25 +6,42 @@ A procedure must explain goal, prerequisites, impact, commands, validation, and
 rollback. Destructive commands need an explicit confirmation and a stop
 criterion.
 
-Every step must follow exactly this grammar, with no blank line between the
-heading and the block:
+Each step starts with a `### Step X: Action` or `### Passo X: Ação` heading and
+runs to the next `###` or the end of the document. Between one step and the next
+there must be at least one ` ```bash ` block, a code block in another language,
+or an image — one or more of each, in any order, with text and blank lines in
+between:
 
 ````markdown
-### Step 1: List containers
+### Step 1: Switch module 6 over
+
+Check the active card on the panel before switching.
+
+![Panel with the card in standby](assets/<job_id>/panel.png)
+
 ```bash
-docker ps
+ha module 6 protect
 ```
-> Confirm that the expected containers are running.
+
+> Confirm on the panel that the card took over.
+
+![Status after the switchover](assets/<job_id>/status.png)
 ````
 
 The CLI uses `### Step X: Action`; earlier documents using
-`### Passo X: Ação` remain valid. Steps must start at 1 and be sequential. The
-Hub rejects loose `bash` blocks, steps with no command, and frontmatter sent by
-the client.
+`### Passo X: Ação` remain valid. Steps must start at 1 and be sequential. Loose
+text with no command, code, or image is not a step. The Hub rejects `bash`
+blocks outside a step — before the first one, or under a free `###` — and
+frontmatter sent by the client.
+
+Every ` ```bash ` in a step goes through the risk classification, whether it
+comes before or after text and images. Inline code (`` `command` ``) does not
+count as a block.
 
 Generic code blocks — `yaml`, `json`, or examples nested in ` ```` ` — are
-treated as literal content: what is inside them takes no part in the step
-grammar. Every opened fence must be closed; an unclosed block is rejected.
+treated as literal content: they validate the step, but what is inside them is
+neither classified nor part of the step grammar. Every opened fence must be
+closed; an unclosed block is rejected.
 
 ## Sanitization
 
