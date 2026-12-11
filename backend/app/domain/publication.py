@@ -158,39 +158,57 @@ def validate_playbook(markdown: str) -> ValidatedPlaybook:
             if step_number != expected_step:
                 raise ValidationError("steps must be sequential and start at 1")
 
-            has_bash = index + 1 < len(lines) and lines[index + 1] == "```bash"
-            if not has_bash:
-                # Sem comando, só é um passo válido se documentar uma ação
-                # visual: precisa de uma imagem referenciada antes do próximo
-                # "### " (outro passo, ou um subtítulo livre) ou do fim do
-                # documento. Texto solto sem imagem nem comando não é um
-                # passo revisável -- não há o que a "REVISÃO OBRIGATÓRIA"
-                # confirmaria.
-                body_end = index + 1
-                while body_end < len(lines) and not lines[body_end].startswith("### "):
-                    body_end += 1
-                body = "\n".join(lines[index + 1 : body_end])
-                if not _IMAGE_REFERENCE.search(body):
-                    raise ValidationError(
-                        f"Step {step_number} must be followed immediately by ```bash, "
-                        "or document a visual action with an image reference"
-                    )
-                expected_step += 1
-                index = body_end
-                continue
+            # O corpo do passo vai até o próximo "### " (outro passo ou
+            # subtítulo livre) ou o fim do documento. O passo vale se o corpo
+            # tiver ao menos um bloco ```bash, um bloco de código de outra
+            # linguagem ou uma imagem referenciada -- um ou mais de cada, em
+            # qualquer ordem e com texto ou linhas em branco entre eles. Texto
+            # solto sem nada disso não é passo revisável -- não há o que a
+            # "REVISÃO OBRIGATÓRIA" confirmaria.
+            #
+            # Todo ```bash do corpo entra em command_blocks, esteja onde
+            # estiver: nenhum comando escapa da classificação de risco por vir
+            # depois de texto ou de imagem. Fences genéricos são pulados
+            # inteiros e não são classificados, então um "### " ou um ```bash
+            # dentro de um exemplo literal não encerra o passo nem vira comando.
+            corpo = index + 1
+            comandos_do_passo = 0
+            tem_codigo = False
+            tem_imagem = False
+            while corpo < len(lines) and not lines[corpo].startswith("### "):
+                atual = lines[corpo]
+                if atual == "```bash":
+                    closing = corpo + 1
+                    while closing < len(lines) and lines[closing] != "```":
+                        closing += 1
+                    if closing >= len(lines):
+                        raise ValidationError(
+                            f"the bash block of Step {step_number} was not closed"
+                        )
+                    command = "\n".join(lines[corpo + 1 : closing]).strip()
+                    if not command:
+                        raise ValidationError(f"Step {step_number} contains no command")
+                    command_blocks.append(command)
+                    comandos_do_passo += 1
+                    corpo = closing + 1
+                    continue
+                fence = _FENCE_OPENING.match(atual)
+                if fence is not None:
+                    corpo = _skip_generic_fence(lines, corpo, len(fence.group(1)))
+                    tem_codigo = True
+                    continue
+                if _IMAGE_REFERENCE.search(atual):
+                    tem_imagem = True
+                corpo += 1
 
-            closing = index + 2
-            while closing < len(lines) and lines[closing] != "```":
-                closing += 1
-            if closing >= len(lines):
-                raise ValidationError(f"the bash block of Step {step_number} was not closed")
-
-            command = "\n".join(lines[index + 2 : closing]).strip()
-            if not command:
-                raise ValidationError(f"Step {step_number} contains no command")
-            command_blocks.append(command)
+            if not (comandos_do_passo or tem_codigo or tem_imagem):
+                raise ValidationError(
+                    f"Step {step_number} has no command, code block or image; "
+                    "add a ```bash block, a code block or an image before the "
+                    "next step"
+                )
             expected_step += 1
-            index = closing + 1
+            index = corpo
             continue
 
         fence = _FENCE_OPENING.match(line)
